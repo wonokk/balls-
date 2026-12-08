@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0D10" />
+  <title>NFC Точка</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            wallet: {
+              bg: '#0B0D10',
+              card: '#14171D',
+              elevated: '#1C2029',
+              border: 'rgba(255, 255, 255, 0.08)',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #0B0D10;
+      color: #F5F7FA;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+    /* Эффект тёмной карты Apple Wallet */
+    .wallet-pass {
+      background: linear-gradient(165deg, #191D26 0%, #12151B 55%, #0F1116 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow:
+        0 24px 48px -12px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    }
+    .wallet-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+    .btn-press {
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.975);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-white/20 selection:text-white flex flex-col items-center justify-center px-4 py-6 sm:py-10">
+
+  <!-- Основная карточка в стиле Apple Wallet -->
+  <main class="w-full max-w-[420px] wallet-pass rounded-[28px] p-5 sm:p-6 relative overflow-hidden">
+    <!-- Декоративное верхнее свечение -->
+    <div class="pointer-events-none absolute -top-24 -right-24 w-56 h-56 rounded-full bg-blue-500/10 blur-3xl"></div>
+    <div class="pointer-events-none absolute -bottom-24 -left-24 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl"></div>
+
+    <!-- 1. ШАПКА ТОЧКИ -->
+    <header class="relative z-10">
+      <div class="flex items-center justify-between gap-3 mb-5">
+        <!-- Бейдж NFC -->
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-xs font-medium tracking-wide text-zinc-300">
+          <svg class="w-3.5 h-3.5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 8.32a7.43 7.43 0 0 1 0 7.36" />
+            <path d="M9.46 6.21a11.76 11.76 0 0 1 0 11.58" />
+            <path d="M12.91 4.1a15.91 15.91 0 0 1 .01 15.8" />
+            <path d="M16.37 2a20.16 20.16 0 0 1 0 20" />
+          </svg>
+          <span>NFC PASS</span>
+        </div>
+
+        <!-- Статус / часы работы (скрывается, если пусто) -->
+        <div id="hours-badge" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-300 max-w-[65%]">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+          <span id="point-hours" class="truncate"></span>
+        </div>
+      </div>
+
+      <!-- Название и описание -->
+      <h1 id="point-title" class="text-[26px] sm:text-[28px] font-bold tracking-tight text-white leading-[1.18]"></h1>
+      <p id="point-subtitle" class="hidden mt-2 text-[15px] text-zinc-400 leading-relaxed"></p>
+    </header>
+
+    <!-- Перфорация / разделитель как в Wallet -->
+    <div class="my-5 border-t border-dashed border-white/10"></div>
+
+    <!-- 2. БЛОК КАРТ -->
+    <section id="maps-section" class="relative z-10 mb-4">
+      <div class="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-2.5 px-1">
+        Открыть маршрут
+      </div>
+      <div class="flex flex-col gap-2.5">
+        <!-- Яндекс Карты -->
+        <a id="btn-yandex" href="#" target="_blank" rel="noopener noreferrer"
+           class="hidden btn-press w-full min-h-[54px] px-4 rounded-2xl bg-[#FFCC00] hover:bg-[#ffd633] text-[#111214] font-semibold text-[16px] flex items-center justify-between shadow-lg shadow-yellow-500/10">
+          <span class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-black/10 flex items-center justify-center font-bold text-sm">Я</span>
+            <span>Яндекс Карты</span>
+          </span>
+          <svg class="w-5 h-5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17L17 7M17 7H8M17 7V16" />
+          </svg>
+        </a>
+
+        <!-- 2ГИС -->
+        <a id="btn-2gis" href="#" target="_blank" rel="noopener noreferrer"
+           class="hidden btn-press w-full min-h-[54px] px-4 rounded-2xl bg-[#19AA1E] hover:bg-[#1ec224] text-white font-semibold text-[16px] flex items-center justify-between shadow-lg shadow-emerald-500/10">
+          <span class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-black/15 flex items-center justify-center font-bold text-xs tracking-tighter">2GIS</span>
+            <span>2ГИС</span>
+          </span>
+          <svg class="w-5 h-5 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17L17 7M17 7H8M17 7V16" />
+          </svg>
+        </a>
+
+        <!-- Google Maps -->
+        <a id="btn-google" href="#" target="_blank" rel="noopener noreferrer"
+           class="hidden btn-press w-full min-h-[54px] px-4 rounded-2xl bg-white/[0.08] hover:bg-white/[0.12] border border-white/[0.1] text-white font-semibold text-[16px] flex items-center justify-between">
+          <span class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-sky-400">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
+              </svg>
+            </span>
+            <span>Google Maps</span>
+          </span>
+          <svg class="w-5 h-5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M7 17L17 7M17 7H8M17 7V16" />
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- 3. БЛОК АДРЕСА И СВЯЗИ -->
+    <section id="address-section" class="relative z-10 wallet-section rounded-2xl p-4">
+      <div id="address-block" class="hidden">
+        <div class="text-[11px] font-semibold uppercase tracking-widest text-zinc-500 mb-1.5">
+          Адрес точки
+        </div>
+        <p id="point-address" class="text-[15px] text-zinc-100 font-medium leading-snug select-all"></p>
+
+        <button id="btn-copy" type="button"
+                class="btn-press mt-3.5 w-full min-h-[48px] px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.08] text-white font-medium text-[15px] flex items-center justify-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span>Скопировать адрес</span>
+        </button>
+      </div>
+
+      <!-- Кнопка связи (например, Telegram) -->
+      <a id="btn-contact" href="#" target="_blank" rel="noopener noreferrer"
+         class="hidden btn-press mt-2.5 w-full min-h-[48px] px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/25 text-sky-300 font-medium text-[15px] flex items-center justify-center gap-2">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+        </svg>
+        <span id="contact-label">Написать в Telegram</span>
+      </a>
+    </section>
+  </main>
+
+  <!-- Всплывающий тост -->
+  <div id="toast"
+       class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 flex items-center gap-2 px-4 py-2.5 rounded-full bg-zinc-900/95 border border-white/15 text-white text-sm font-medium shadow-2xl backdrop-blur-md">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span>Адрес скопирован</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // КОНФИГ ТОЧЕК — РЕДАКТИРУЙТЕ ДАННЫЕ ТОЛЬКО В ЭТОМ БЛОКЕ
+    // =========================================================================
+    const DEFAULT_POINT_ID = "1"; // Какая точка откроется, если в ссылке нет ?point=...
+
+    const POINTS = {
+      "1": {
+        title: "Кофейня «Сварка»",
+        subtitle: "Спешелти кофе, свежая выпечка и быстрый Wi-Fi",
+        hours: "Ежедневно 08:00 – 22:00",
+        address: "Москва, ул. Покровка, 17, стр. 1 (вход со двора)",
+        yandexUrl: "https://yandex.ru/maps/",
+        twoGisUrl: "https://2gis.ru/",
+        googleUrl: "https://maps.google.com/",
+        contactUrl: "https://t.me/username",
+        contactLabel: "Написать в Telegram"
+      },
+      "2": {
+        title: "Барбершоп «Цех»",
+        subtitle: "Мужские стрижки и оформление бороды без лишних слов",
+        hours: "10:00 – 21:00",
+        address: "Санкт-Петербург, Литейный проспект, 42",
+        yandexUrl: "https://yandex.ru/maps/",
+        twoGisUrl: "https://2gis.ru/",
+        googleUrl: "", // Пустая строка — кнопка Google Maps скроется
+        contactUrl: "https://t.me/username",
+        contactLabel: "Записаться в Telegram"
+      }
+    };
+    // =========================================================================
+
+    (function initWalletCard() {
+      const params = new URLSearchParams(window.location.search);
+      const requestedId = params.get("point");
+      const point = (requestedId && POINTS[requestedId]) ? POINTS[requestedId] : POINTS[DEFAULT_POINT_ID];
+
+      if (!point) return;
+
+      // Заголовок страницы
+      document.title = point.title || "NFC Точка";
+
+      // Название
+      document.getElementById("point-title").textContent = point.title || "";
+
+      // Слоган / описание
+      const subtitleEl = document.getElementById("point-subtitle");
+      if (point.subtitle && point.subtitle.trim()) {
+        subtitleEl.textContent = point.subtitle.trim();
+        subtitleEl.classList.remove("hidden");
+      }
+
+      // Часы работы
+      const hoursBadge = document.getElementById("hours-badge");
+      if (point.hours && point.hours.trim()) {
+        document.getElementById("point-hours").textContent = point.hours.trim();
+        hoursBadge.classList.remove("hidden");
+      }
+
+      // Кнопки карт
+      const mapLinks = [
+        { id: "btn-yandex", url: point.yandexUrl },
+        { id: "btn-2gis", url: point.twoGisUrl },
+        { id: "btn-google", url: point.googleUrl }
+      ];
+
+      let visibleMapsCount = 0;
+      mapLinks.forEach(({ id, url }) => {
+        const el = document.getElementById(id);
+        if (url && url.trim()) {
+          el.href = url.trim();
+          el.classList.remove("hidden");
+          visibleMapsCount++;
+        }
+      });
+
+      if (visibleMapsCount === 0) {
+        document.getElementById("maps-section").classList.add("hidden");
+      }
+
+      // Адрес и кнопка связи
+      const hasAddress = Boolean(point.address && point.address.trim());
+      const hasContact = Boolean(point.contactUrl && point.contactUrl.trim());
+
+      if (hasAddress) {
+        document.getElementById("point-address").textContent = point.address.trim();
+        document.getElementById("address-block").classList.remove("hidden");
+      }
+
+      if (hasContact) {
+        const contactBtn = document.getElementById("btn-contact");
+        contactBtn.href = point.contactUrl.trim();
+        if (point.contactLabel && point.contactLabel.trim()) {
+          document.getElementById("contact-label").textContent = point.contactLabel.trim();
+        }
+        if (!hasAddress) {
+          contactBtn.classList.remove("mt-2.5");
+        }
+        contactBtn.classList.remove("hidden");
+      }
+
+      if (!hasAddress && !hasContact) {
+        document.getElementById("address-section").classList.add("hidden");
+      }
+
+      // Копирование адреса с fallback
+      const copyBtn = document.getElementById("btn-copy");
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+
+      function showToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove("opacity-0", "translate-y-2");
+        toastEl.classList.add("opacity-100", "translate-y-0");
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove("opacity-100", "translate-y-0");
+          toastEl.classList.add("opacity-0", "translate-y-2");
+        }, 2200);
+      }
+
+      function fallbackCopy(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.setAttribute("readonly", "");
+        textarea.style.position = "fixed";
+        textarea.style.top = "-9999px";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast();
+        } catch (err) {
+          console.error("Не удалось скопировать:", err);
+        }
+        document.body.removeChild(textarea);
+      }
+
+      if (copyBtn && hasAddress) {
+        copyBtn.addEventListener("click", () => {
+          const text = point.address.trim();
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(showToast).catch(() => fallbackCopy(text));
+          } else {
+            fallbackCopy(text);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
